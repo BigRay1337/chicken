@@ -156,16 +156,29 @@ function pageScript() {
   (function () {
     let dateNowValue = null;
     let previousDateNowValue = null;
+    let fallbackStartedAt = null;
+    const DATE_NOW_FALLBACK_SPACING_MS = 0.15;
 
     Date.now = () => {
       const originalValue = originalDateNow();
+      let multiplier;
+
+      if (speedConfig.cbDateNowChecked) {
+        fallbackStartedAt = null;
+        multiplier = speedConfig.speed;
+      } else {
+        const fallbackNow = originalPerformanceNow();
+
+        if (fallbackStartedAt === null) {
+          fallbackStartedAt = fallbackNow;
+        }
+
+        multiplier = fallbackNow - fallbackStartedAt >= DATE_NOW_FALLBACK_SPACING_MS
+          ? DATE_NOW_ADDITIONAL_SPEED_FALLBACK
+          : DATE_NOW_ZERO_SPEED_FALLBACK;
+      }
 
       if (dateNowValue !== null) {
-        const multiplier = speedConfig.cbDateNowChecked
-          ? speedConfig.speed
-          : speedConfig.speed === DATE_NOW_ADDITIONAL_SPEED_FALLBACK
-            ? DATE_NOW_ADDITIONAL_SPEED_FALLBACK
-            : DATE_NOW_ZERO_SPEED_FALLBACK;
         dateNowValue += (originalValue - previousDateNowValue) * multiplier;
       } else {
         dateNowValue = originalValue;
