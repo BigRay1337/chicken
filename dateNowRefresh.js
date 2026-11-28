@@ -1,7 +1,7 @@
 (function () {
   const SWIPE_THRESHOLD_PX = 30;
   const SWIPE_DELAY_MS = 6789;
-  const DATE_NOW_BEFORE_REFRESH_MS = 1;
+  const DATE_NOW_BEFORE_REFRESH_MS = -0;
   const DATE_NOW_REFRESH_PENDING_KEY = "__chickenDateNowRestoreAfterRefresh";
 
   let swipeStartX = null;
