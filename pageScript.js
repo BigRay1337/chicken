@@ -157,7 +157,7 @@ function pageScript() {
     let dateNowValue = null;
     let previousDateNowValue = null;
     let fallbackStartedAt = null;
-    const DATE_NOW_FALLBACK_SPACING_MS = 300;
+    const DATE_NOW_FALLBACK_SPACING_MS = 999;
 
     Date.now = () => {
       const originalValue = originalDateNow();
