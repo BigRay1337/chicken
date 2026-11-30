@@ -18,7 +18,7 @@ function pageScript() {
   let previousDateNowChecked = null;
   const STARTUP_INTERVAL_MS = 1;
   const DATE_NOW_ZERO_SPEED_FALLBACK = 0.259999999990;
-  const DATE_NOW_ADDITIONAL_SPEED_FALLBACK = 0.3210;
+  const DATE_NOW_ADDITIONAL_SPEED_FALLBACK = 0.9999999999;
   let pageInitializing = true;
 
   let timers = [];
@@ -157,7 +157,7 @@ function pageScript() {
     let dateNowValue = null;
     let previousDateNowValue = null;
     let fallbackStartedAt = null;
-    const DATE_NOW_FALLBACK_SPACING_MS = 0.15;
+    const DATE_NOW_FALLBACK_SPACING_MS = 300;
 
     Date.now = () => {
       const originalValue = originalDateNow();
@@ -355,6 +355,30 @@ pageScript();
 
 
 ;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
