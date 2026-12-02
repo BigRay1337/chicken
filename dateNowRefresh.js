@@ -211,8 +211,7 @@
     if (
       swipeUpDistance < SWIPE_UP_THRESHOLD_PX ||
       refreshCheckActive ||
-      !latestConfig ||
-      latestConfig.cbSetTimeoutChecked !== true
+      !latestConfig
     ) {
       return;
     }
@@ -243,7 +242,8 @@
       window.postMessage({ command: "setSpeedConfig", config: swipeConfig }, "*");
     }
 
-    // Refresh only after an upward swipe while the timeout checkbox is checked.
+    // A tap (0 px movement) or any upward swipe releases the Date.now
+    // freeze; this gesture does not depend on the timeout checkbox.
     refreshCheckActive = true;
     observePage();
     nativeSetTimeout(function () {
