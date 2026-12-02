@@ -8,6 +8,9 @@ function pageScript() {
     cbRequestAnimationFrameChecked: true,
   };
 
+  // Hold game time at zero until the swipe/tap handler explicitly releases it.
+  let dateNowFreezeReleased = false;
+
   // Select the default fallback mode: "date" or "date".
   const DATE_NOW_FALLBACK_SPEED = "-dateNowValue";
   const DATE_NOW_FALLBACK_SPEEDS = Object.freeze([
@@ -54,8 +57,24 @@ function pageScript() {
   };
 
   window.addEventListener("message", (e) => {
-    if (e.data.command === "setSpeedConfig") {
+    if (e.data && e.data.command === "releaseDateNowFreeze") {
+      dateNowFreezeReleased = true;
+      speedConfig = Object.assign({}, speedConfig, {
+        speed: 0,
+        cbDateNowChecked: false
+      });
+      reloadTimers();
+      return;
+    }
+
+    if (e.data && e.data.command === "setSpeedConfig" && e.data.config) {
       speedConfig = e.data.config;
+      if (!dateNowFreezeReleased) {
+        speedConfig = Object.assign({}, speedConfig, {
+          speed: 0,
+          cbDateNowChecked: true
+        });
+      }
       reloadTimers();
     }
   });
