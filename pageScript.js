@@ -158,9 +158,10 @@ function pageScript() {
         dateNowValue = originalValue;
       } else {
         const elapsed = originalValue - previusDateNowValue;
+        // Checked: apply the configured game speed. Unchecked: use real time.
         const dateNowRate = speedConfig.cbDateNowChecked
-          ? -originalDateNow
-          : elapsed + 0 - elapsed;
+          ? speedConfig.speed
+          : 1;
 
         dateNowValue += elapsed * dateNowRate;
       }
