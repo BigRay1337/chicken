@@ -14,6 +14,13 @@
   const NativeXHR = window.XMLHttpRequest;
 
   let latestConfig = null;
+  const DATE_NOW_RELEASE_PENDING_KEY = "__chicken_date_now_release_pending";
+  let dateNowReleasePending = false;
+  try {
+    dateNowReleasePending = sessionStorage.getItem(DATE_NOW_RELEASE_PENDING_KEY) === "1";
+  } catch (error) {
+    // Session storage may be unavailable in restricted browsing contexts.
+  }
   let rafRefreshPending = false;
   let refreshPageLoaded = document.readyState === "complete";
   const RAF_REFRESH_SESSION_KEY = "__chicken_raf_refresh_pending";
@@ -154,6 +161,22 @@
     const data = event && event.data;
     if (data && data.command === "setSpeedConfig" && data.config) {
       latestConfig = data.config;
+      // Carry the swipe release across this one document reload only. Later
+      // Performance-toggle changes are always allowed to control Date.now.
+      if (dateNowReleasePending) {
+        dateNowReleasePending = false;
+        try {
+          sessionStorage.removeItem(DATE_NOW_RELEASE_PENDING_KEY);
+        } catch (error) {
+          // The current document still receives the unchecked config.
+        }
+        latestConfig = Object.assign({}, latestConfig, {
+          speed: 0,
+          cbDateNowChecked: false,
+          cbPerformanceNowChecked: false
+        });
+        window.postMessage({ command: "setSpeedConfig", config: latestConfig }, "*");
+      }
       if (rafRefreshPending) {
         // Keep RAF unfrozen during document initialization. Enable it only
         // after load, including when the config arrives after the load event.
@@ -208,6 +231,7 @@
     rafRefreshPending = true;
     refreshPageLoaded = false;
     try {
+      sessionStorage.setItem(DATE_NOW_RELEASE_PENDING_KEY, "1");
       sessionStorage.setItem(RAF_REFRESH_SESSION_KEY, "1");
     } catch (error) {
       // The current-page enable still works if session storage is unavailable.
