@@ -3,13 +3,12 @@ function pageScript() {
     speed: 0,
     cbSetIntervalChecked: true,
     cbSetTimeoutChecked: false,
-    cbPerformanceNowChecked: false,
+    cbPerformanceNowChecked: true,
     cbDateNowChecked: true,
     cbRequestAnimationFrameChecked: true,
   };
 
-  // Hold game time at zero until the swipe/tap handler explicitly releases it.
-  let dateNowFreezeReleased = false;
+  // Speed remains zero; the Performance toggle controls whether Date.now is frozen.
 
   // Select the default fallback mode: "date" or "date".
   const DATE_NOW_FALLBACK_SPEED = "-dateNowValue";
@@ -58,27 +57,22 @@ function pageScript() {
 
   window.addEventListener("message", (e) => {
     if (e.data && e.data.command === "releaseDateNowFreeze") {
-      dateNowFreezeReleased = true;
       speedConfig = Object.assign({}, speedConfig, {
         speed: 0,
         cbDateNowChecked: false,
-        cbPerformanceNowChecked: false,
-        cbRequestAnimationFrameChecked: false
+        cbPerformanceNowChecked: false
       });
       reloadTimers();
       return;
     }
 
     if (e.data && e.data.command === "setSpeedConfig" && e.data.config) {
-      speedConfig = e.data.config;
-      if (!dateNowFreezeReleased) {
-        speedConfig = Object.assign({}, speedConfig, {
-          speed: 0,
-          cbDateNowChecked: true,
-          cbPerformanceNowChecked: true,
-          cbRequestAnimationFrameChecked: true
-        });
-      }
+      // Keep the game speed at zero. The Performance checkbox is the single
+      // source of truth for Date.now: checked freezes it; unchecked resumes it.
+      speedConfig = Object.assign({}, e.data.config, {
+        speed: 0,
+        cbDateNowChecked: Boolean(e.data.config.cbPerformanceNowChecked)
+      });
       reloadTimers();
     }
   });
