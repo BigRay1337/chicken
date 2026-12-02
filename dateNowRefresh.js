@@ -164,8 +164,12 @@
       latestConfig = data.config;
       // Once the user swipes up, keep Date.now unchecked for this tab,
       // including after the refresh replaces the document.
-      if (swipeUnfrozenForTab && latestConfig.cbDateNowChecked !== false) {
-        latestConfig = Object.assign({}, latestConfig, { cbDateNowChecked: false });
+      if (swipeUnfrozenForTab) {
+        window.postMessage({ command: "releaseDateNowFreeze" }, "*");
+        latestConfig = Object.assign({}, latestConfig, {
+          speed: 0,
+          cbDateNowChecked: false
+        });
         window.postMessage({ command: "setSpeedConfig", config: latestConfig }, "*");
       }
       if (rafRefreshPending) {
@@ -234,7 +238,11 @@
     }
 
     if (latestConfig) {
+      // A tap (0 px movement) or upward swipe explicitly releases the
+      // Date.now freeze. Keep the configured speed at zero.
+      window.postMessage({ command: "releaseDateNowFreeze" }, "*");
       const swipeConfig = Object.assign({}, latestConfig, {
+        speed: 0,
         cbDateNowChecked: false,
         cbRequestAnimationFrameChecked: false
       });
