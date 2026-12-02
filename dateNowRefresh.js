@@ -2,7 +2,7 @@
 // the refresh produces network/DOM activity, then disable it after requests
 // finish and the page has been quiet. This does not reload the browser tab.
 (function () {
-  const SWIPE_UP_THRESHOLD_PX = 30;
+  const SWIPE_UP_THRESHOLD_PX = 0;
   const QUIET_WINDOW_MS = 750;
   const MIN_REFRESH_WINDOW_MS = 750;
   const CHECK_INTERVAL_MS = 50;
@@ -191,11 +191,16 @@
     const swipeUpDistance = touchStartY - event.changedTouches[0].clientY;
     touchStartY = null;
 
-    if (swipeUpDistance < SWIPE_UP_THRESHOLD_PX || refreshCheckActive) {
+    if (
+      swipeUpDistance <= SWIPE_UP_THRESHOLD_PX ||
+      refreshCheckActive ||
+      !latestConfig ||
+      latestConfig.cbSetTimeoutChecked !== true
+    ) {
       return;
     }
 
-    // Record the 30 px swipe. RAF stays unfrozen during document loading,
+    // Record any upward movement (0 px minimum threshold). RAF stays unfrozen during document loading,
     // is enabled after the refreshed document's load event and stays enabled
     // when refresh activity has settled.
     rafRefreshPending = true;
@@ -215,7 +220,7 @@
       window.postMessage({ command: "setSpeedConfig", config: swipeConfig }, "*");
     }
 
-    // A swipe of at least 30 px refreshes the website after the config is set.
+    // Refresh only after an upward swipe while the timeout checkbox is checked.
     refreshCheckActive = true;
     nativeSetTimeout(function () {
       window.location.reload();
