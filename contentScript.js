@@ -2,7 +2,7 @@ let speedConfig = {
   speed: 0,
   cbSetIntervalChecked: true,
   cbSetTimeoutChecked: false,
-  cbPerformanceNowChecked: true,
+  cbPerformanceNowChecked: false,
   cbDateNowChecked: true,
   cbRequestAnimationFrameChecked: true,
 };
