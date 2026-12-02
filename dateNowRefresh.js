@@ -24,9 +24,13 @@
   let rafRefreshPending = false;
   let refreshPageLoaded = document.readyState === "complete";
   const RAF_REFRESH_SESSION_KEY = "__chicken_raf_refresh_pending";
+  const PERFORMANCE_REFRESH_SESSION_KEY = "__chicken_performance_refresh_pending";
+  let performanceRefreshPending = false;
   try {
     rafRefreshPending = sessionStorage.getItem(RAF_REFRESH_SESSION_KEY) === "1";
     if (rafRefreshPending) sessionStorage.removeItem(RAF_REFRESH_SESSION_KEY);
+    performanceRefreshPending =
+      sessionStorage.getItem(PERFORMANCE_REFRESH_SESSION_KEY) === "1";
   } catch (error) {
     // Session storage may be unavailable in restricted browsing contexts.
   }
@@ -160,7 +164,29 @@
   window.addEventListener("message", function (event) {
     const data = event && event.data;
     if (data && data.command === "setSpeedConfig" && data.config) {
+      const previousConfig = latestConfig;
       latestConfig = data.config;
+
+      // Turning Performance ON triggers an immediate game refresh only.
+      // It does not change Date.now or set the swipe-release flag.
+      const performanceJustEnabled =
+        previousConfig &&
+        !Boolean(previousConfig.cbPerformanceNowChecked) &&
+        Boolean(latestConfig.cbPerformanceNowChecked);
+      if (performanceJustEnabled && !refreshCheckActive) {
+        rafRefreshPending = true;
+        performanceRefreshPending = true;
+        refreshPageLoaded = false;
+        try {
+          sessionStorage.setItem(RAF_REFRESH_SESSION_KEY, "1");
+          sessionStorage.setItem(PERFORMANCE_REFRESH_SESSION_KEY, "1");
+        } catch (error) {
+          // Immediate reload still works if session storage is unavailable.
+        }
+        window.location.reload();
+        return;
+      }
+
       // Carry the swipe release across this one document reload only. Later
       // Performance-toggle changes are always allowed to control Date.now.
       if (dateNowReleasePending) {
@@ -286,13 +312,21 @@
       setRequestAnimationFrameEnabled(false);
       rafRefreshPending = false;
 
-      // Keep Date.now unchecked after the swipe. Do not re-freeze it
-      // automatically when refresh activity settles.
-      if (latestConfig) {
+      // Only a swipe/tap release changes Date.now. A Performance-triggered
+      // refresh must leave the Date.now state exactly as it was.
+      if (latestConfig && !performanceRefreshPending) {
         latestConfig = Object.assign({}, latestConfig, {
           cbDateNowChecked: false
         });
         window.postMessage({ command: "setSpeedConfig", config: latestConfig }, "*");
+      }
+      if (performanceRefreshPending) {
+        performanceRefreshPending = false;
+        try {
+          sessionStorage.removeItem(PERFORMANCE_REFRESH_SESSION_KEY);
+        } catch (error) {
+          // The in-memory state is already cleared.
+        }
       }
       refreshCheckActive = false;
       if (domObserver) {
