@@ -59,20 +59,17 @@ function pageScript() {
     if (e.data && e.data.command === "releaseDateNowFreeze") {
       speedConfig = Object.assign({}, speedConfig, {
         speed: 0,
-        cbDateNowChecked: false,
-        cbPerformanceNowChecked: true
+        cbDateNowChecked: false
       });
       reloadTimers();
       return;
     }
 
     if (e.data && e.data.command === "setSpeedConfig" && e.data.config) {
-      // Keep speed at zero. Performance OFF freezes Date.now; ON resumes it.
-      const performanceEnabled = Boolean(e.data.config.cbPerformanceNowChecked);
+      // Keep Date.now independent of the Performance toggle.
+      // Only the swipe/tap release command changes cbDateNowChecked.
       speedConfig = Object.assign({}, e.data.config, {
-        speed: 0,
-        cbDateNowChecked: !performanceEnabled,
-        cbRequestAnimationFrameChecked: !performanceEnabled
+        speed: 0
       });
       reloadTimers();
     }
