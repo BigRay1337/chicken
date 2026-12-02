@@ -141,10 +141,14 @@
     });
   }
 
-  if (document.documentElement) {
-    observePage();
-  } else {
-    document.addEventListener("DOMContentLoaded", observePage, { once: true });
+  // Observe DOM activity only while a refresh is pending/being monitored.
+  // This avoids a permanent MutationObserver on normal gameplay.
+  if (rafRefreshPending) {
+    if (document.documentElement) {
+      observePage();
+    } else {
+      document.addEventListener("DOMContentLoaded", observePage, { once: true });
+    }
   }
 
   window.addEventListener("message", function (event) {
@@ -192,7 +196,7 @@
     touchStartY = null;
 
     if (
-      swipeUpDistance <= SWIPE_UP_THRESHOLD_PX ||
+      swipeUpDistance < SWIPE_UP_THRESHOLD_PX ||
       refreshCheckActive ||
       !latestConfig ||
       latestConfig.cbSetTimeoutChecked !== true
@@ -222,6 +226,7 @@
 
     // Refresh only after an upward swipe while the timeout checkbox is checked.
     refreshCheckActive = true;
+    observePage();
     nativeSetTimeout(function () {
       window.location.reload();
     }, 50);
@@ -270,6 +275,10 @@
         window.postMessage({ command: "setSpeedConfig", config: enabledConfig }, "*");
       }
       refreshCheckActive = false;
+      if (domObserver) {
+        domObserver.disconnect();
+        domObserver = null;
+      }
       return;
     }
 
