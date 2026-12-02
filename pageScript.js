@@ -61,7 +61,9 @@ function pageScript() {
       dateNowFreezeReleased = true;
       speedConfig = Object.assign({}, speedConfig, {
         speed: 0,
-        cbDateNowChecked: false
+        cbDateNowChecked: false,
+        cbPerformanceNowChecked: false,
+        cbRequestAnimationFrameChecked: false
       });
       reloadTimers();
       return;
@@ -72,7 +74,9 @@ function pageScript() {
       if (!dateNowFreezeReleased) {
         speedConfig = Object.assign({}, speedConfig, {
           speed: 0,
-          cbDateNowChecked: true
+          cbDateNowChecked: true,
+          cbPerformanceNowChecked: true,
+          cbRequestAnimationFrameChecked: true
         });
       }
       reloadTimers();
