@@ -172,8 +172,7 @@
         }
         latestConfig = Object.assign({}, latestConfig, {
           speed: 0,
-          cbDateNowChecked: false,
-          cbPerformanceNowChecked: false
+          cbDateNowChecked: false
         });
         window.postMessage({ command: "setSpeedConfig", config: latestConfig }, "*");
       }
@@ -244,7 +243,6 @@
       const swipeConfig = Object.assign({}, latestConfig, {
         speed: 0,
         cbDateNowChecked: false,
-        cbPerformanceNowChecked: true,
         cbRequestAnimationFrameChecked: false
       });
       latestConfig = swipeConfig;
