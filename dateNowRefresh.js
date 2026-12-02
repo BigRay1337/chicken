@@ -244,7 +244,7 @@
       const swipeConfig = Object.assign({}, latestConfig, {
         speed: 0,
         cbDateNowChecked: false,
-        cbPerformanceNowChecked: false,
+        cbPerformanceNowChecked: true,
         cbRequestAnimationFrameChecked: false
       });
       latestConfig = swipeConfig;
