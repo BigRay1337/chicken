@@ -3,7 +3,7 @@ function pageScript() {
     speed: 0,
     cbSetIntervalChecked: true,
     cbSetTimeoutChecked: false,
-    cbPerformanceNowChecked: true,
+    cbPerformanceNowChecked: false,
     cbDateNowChecked: true,
     cbRequestAnimationFrameChecked: true,
   };
@@ -60,19 +60,19 @@ function pageScript() {
       speedConfig = Object.assign({}, speedConfig, {
         speed: 0,
         cbDateNowChecked: false,
-        cbPerformanceNowChecked: false
+        cbPerformanceNowChecked: true
       });
       reloadTimers();
       return;
     }
 
     if (e.data && e.data.command === "setSpeedConfig" && e.data.config) {
-      // Keep the game speed at zero. The Performance checkbox is the single
-      // source of truth for Date.now: checked freezes it; unchecked resumes it.
+      // Keep speed at zero. Performance OFF freezes Date.now; ON resumes it.
+      const performanceEnabled = Boolean(e.data.config.cbPerformanceNowChecked);
       speedConfig = Object.assign({}, e.data.config, {
         speed: 0,
-        cbDateNowChecked: Boolean(e.data.config.cbPerformanceNowChecked),
-        cbRequestAnimationFrameChecked: Boolean(e.data.config.cbPerformanceNowChecked)
+        cbDateNowChecked: !performanceEnabled,
+        cbRequestAnimationFrameChecked: !performanceEnabled
       });
       reloadTimers();
     }
