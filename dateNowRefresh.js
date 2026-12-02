@@ -17,6 +17,13 @@
   let rafRefreshPending = false;
   let refreshPageLoaded = document.readyState === "complete";
   const RAF_REFRESH_SESSION_KEY = "__chicken_raf_refresh_pending";
+  const DATE_NOW_UNFROZEN_SESSION_KEY = "__chicken_date_now_unfrozen";
+  let swipeUnfrozenForTab = false;
+  try {
+    swipeUnfrozenForTab = sessionStorage.getItem(DATE_NOW_UNFROZEN_SESSION_KEY) === "1";
+  } catch (error) {
+    // Session storage may be unavailable in restricted browsing contexts.
+  }
 
   try {
     rafRefreshPending = sessionStorage.getItem(RAF_REFRESH_SESSION_KEY) === "1";
@@ -155,6 +162,12 @@
     const data = event && event.data;
     if (data && data.command === "setSpeedConfig" && data.config) {
       latestConfig = data.config;
+      // Once the user swipes up, keep Date.now unchecked for this tab,
+      // including after the refresh replaces the document.
+      if (swipeUnfrozenForTab && latestConfig.cbDateNowChecked !== false) {
+        latestConfig = Object.assign({}, latestConfig, { cbDateNowChecked: false });
+        window.postMessage({ command: "setSpeedConfig", config: latestConfig }, "*");
+      }
       if (rafRefreshPending) {
         // Keep RAF unfrozen during document initialization. Enable it only
         // after load, including when the config arrives after the load event.
@@ -209,6 +222,12 @@
     // when refresh activity has settled.
     rafRefreshPending = true;
     refreshPageLoaded = false;
+    swipeUnfrozenForTab = true;
+    try {
+      sessionStorage.setItem(DATE_NOW_UNFROZEN_SESSION_KEY, "1");
+    } catch (error) {
+      // The current document still receives the unchecked config.
+    }
     try {
       sessionStorage.setItem(RAF_REFRESH_SESSION_KEY, "1");
     } catch (error) {
@@ -261,18 +280,13 @@
       setRequestAnimationFrameEnabled(true);
       rafRefreshPending = false;
 
+      // Keep Date.now unchecked after the swipe. Do not re-freeze it
+      // automatically when refresh activity settles.
       if (latestConfig) {
-        const disabledConfig = Object.assign({}, latestConfig, {
+        latestConfig = Object.assign({}, latestConfig, {
           cbDateNowChecked: false
         });
-        latestConfig = disabledConfig;
-        window.postMessage({ command: "setSpeedConfig", config: disabledConfig }, "*");
-
-        const enabledConfig = Object.assign({}, disabledConfig, {
-          cbDateNowChecked: true
-        });
-        latestConfig = enabledConfig;
-        window.postMessage({ command: "setSpeedConfig", config: enabledConfig }, "*");
+        window.postMessage({ command: "setSpeedConfig", config: latestConfig }, "*");
       }
       refreshCheckActive = false;
       if (domObserver) {
