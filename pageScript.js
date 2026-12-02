@@ -66,10 +66,16 @@ function pageScript() {
     }
 
     if (e.data && e.data.command === "setSpeedConfig" && e.data.config) {
-      // Keep Date.now independent of the Performance toggle.
-      // Only the swipe/tap release command changes cbDateNowChecked.
+      // A Performance-only toggle must not change the Date.now freeze.
+      // Other config changes can still update the Date.now checkbox normally.
+      const performanceChanged =
+        Boolean(e.data.config.cbPerformanceNowChecked) !==
+        Boolean(speedConfig.cbPerformanceNowChecked);
       speedConfig = Object.assign({}, e.data.config, {
-        speed: 0
+        speed: 0,
+        cbDateNowChecked: performanceChanged
+          ? speedConfig.cbDateNowChecked
+          : e.data.config.cbDateNowChecked
       });
       reloadTimers();
     }
