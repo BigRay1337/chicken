@@ -71,7 +71,8 @@ function pageScript() {
       // source of truth for Date.now: checked freezes it; unchecked resumes it.
       speedConfig = Object.assign({}, e.data.config, {
         speed: 0,
-        cbDateNowChecked: Boolean(e.data.config.cbPerformanceNowChecked)
+        cbDateNowChecked: Boolean(e.data.config.cbPerformanceNowChecked),
+        cbRequestAnimationFrameChecked: Boolean(e.data.config.cbPerformanceNowChecked)
       });
       reloadTimers();
     }
