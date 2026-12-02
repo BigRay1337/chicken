@@ -168,7 +168,9 @@
         window.postMessage({ command: "releaseDateNowFreeze" }, "*");
         latestConfig = Object.assign({}, latestConfig, {
           speed: 0,
-          cbDateNowChecked: false
+          cbDateNowChecked: false,
+          cbPerformanceNowChecked: false,
+          cbRequestAnimationFrameChecked: false
         });
         window.postMessage({ command: "setSpeedConfig", config: latestConfig }, "*");
       }
@@ -183,7 +185,7 @@
   window.addEventListener("load", function () {
     refreshPageLoaded = true;
     if (rafRefreshPending) {
-      setRequestAnimationFrameEnabled(true);
+      setRequestAnimationFrameEnabled(false);
       // Begin checking on the refreshed document, not the document that
       // received the swipe (which is replaced by location.reload()).
       refreshCheckActive = true;
@@ -244,6 +246,7 @@
       const swipeConfig = Object.assign({}, latestConfig, {
         speed: 0,
         cbDateNowChecked: false,
+        cbPerformanceNowChecked: false,
         cbRequestAnimationFrameChecked: false
       });
       latestConfig = swipeConfig;
@@ -285,7 +288,6 @@
       // At the end of the game refresh, briefly disable RAF and immediately
       // re-enable it so the final state is enabled.
       setRequestAnimationFrameEnabled(false);
-      setRequestAnimationFrameEnabled(true);
       rafRefreshPending = false;
 
       // Keep Date.now unchecked after the swipe. Do not re-freeze it
