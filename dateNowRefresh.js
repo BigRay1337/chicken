@@ -52,7 +52,7 @@
       setDateNow(false);
       refreshAfterDateNowUpdate();
     } else {
-      // Performance OFF: do not refresh; keep Date.now true.
+      // Performance OFF: Date.now true; do not refresh.
       refreshPending = false;
       setDateNow(true);
     }
@@ -78,21 +78,16 @@
     if (touchStartX === null || touchStartY === null) return;
     if (!event.changedTouches || event.changedTouches.length !== 1) return;
 
-    const endX = event.changedTouches[0].clientX;
-    const endY = event.changedTouches[0].clientY;
-    const deltaY = endY - touchStartY;
-
+    // Clear the start position before applying the action.
     touchStartX = null;
     touchStartY = null;
 
-    // Zero-pixel threshold: any upward movement, including a tap, qualifies.
-    if (deltaY > 0) return;
-
+    // Zero-pixel threshold in either direction: taps and any swipe qualify.
     if (performanceEnabled) {
       setDateNow(false);
       refreshAfterDateNowUpdate();
     } else {
-      // Performance OFF: update Date.now only; never refresh.
+      // Performance OFF: set Date.now true; never refresh from a gesture.
       setDateNow(true);
     }
   }, { passive: true });
