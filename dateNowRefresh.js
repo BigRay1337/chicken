@@ -1,25 +1,53 @@
 (function () {
+  "use strict";
+
+  const STATE_KEY = "__chicken_date_now_checked";
+  const nativeSetTimeout = window.setTimeout.bind(window);
+  const nativeNow = Date.now.bind(Date);
   let performanceToggleKnown = false;
   let performanceEnabled = false;
-  let cbDateNowChecked = true;
-  let dateNowSettingKnown = false;
   let refreshPending = false;
+  let touchActive = false;
+  let lastGestureAt = -Infinity;
+
+  function readSavedDateNow() {
+    try {
+      const saved = window.sessionStorage.getItem(STATE_KEY);
+      return saved === "true" ? true : saved === "false" ? false : null;
+    } catch (_) {
+      return null;
+    }
+  }
 
   function setDateNow(enabled) {
-    cbDateNowChecked = enabled;
-    dateNowSettingKnown = true;
+    try {
+      window.sessionStorage.setItem(STATE_KEY, String(enabled));
+    } catch (_) {
+      // The live page setting can still be applied if storage is unavailable.
+    }
 
     window.postMessage({
       command: "setSpeedConfig",
-      config: { cbDateNowChecked },
+      config: { cbDateNowChecked: enabled },
     });
+  }
+
+  function applyPerformanceState(enabled, shouldRefresh) {
+    setDateNow(!enabled);
+    if (enabled && shouldRefresh) {
+      refreshAfterDateNowUpdate();
+    } else if (!enabled) {
+      refreshPending = false;
+    }
   }
 
   function refreshAfterDateNowUpdate() {
     if (refreshPending) return;
     refreshPending = true;
-    // Let the page-script receive the Date.now setting before navigation.
-    window.setTimeout(() => window.location.reload(), 0);
+
+    // Use the native timer captured before pageScript.js overrides timers.
+    // This gives the Date.now setting time to reach pageScript before reload.
+    nativeSetTimeout(() => window.location.reload(), 50);
   }
 
   window.addEventListener("message", (event) => {
@@ -27,12 +55,6 @@
     if (!data || data.command !== "setSpeedConfig") return;
 
     const config = data.config || {};
-
-    if (typeof config.cbDateNowChecked === "boolean") {
-      cbDateNowChecked = config.cbDateNowChecked;
-      dateNowSettingKnown = true;
-    }
-
     if (typeof config.cbPerformanceNowChecked !== "boolean") return;
 
     const enabled = config.cbPerformanceNowChecked;
@@ -41,54 +63,54 @@
     performanceToggleKnown = true;
     performanceEnabled = enabled;
 
+    // Defer until the current message dispatch finishes. Otherwise pageScript
+    // can process this older settings message after our nested update and undo it.
     if (!wasKnown) {
-      setDateNow(!enabled);
+      queueMicrotask(() => {
+        const saved = readSavedDateNow();
+        setDateNow(saved === null ? !enabled : saved);
+      });
       return;
     }
+
     if (!changed) return;
 
-    if (enabled) {
-      // Performance ON: Date.now false, then refresh.
-      setDateNow(false);
-      refreshAfterDateNowUpdate();
-    } else {
-      // Performance OFF: Date.now true; do not refresh.
-      refreshPending = false;
-      setDateNow(true);
-    }
+    queueMicrotask(() => applyPerformanceState(enabled, true));
   });
 
   window.postMessage({ command: "getSpeedConfig" });
 
-  let touchStartX = null;
-  let touchStartY = null;
+  function handleGesture() {
+    const now = nativeNow();
+    // A touch pointer commonly produces both pointerup and touchend.
+    if (now - lastGestureAt < 350) return;
+    lastGestureAt = now;
 
-  window.addEventListener("touchstart", (event) => {
-    if (!event.touches || event.touches.length !== 1) {
-      touchStartX = null;
-      touchStartY = null;
-      return;
-    }
-
-    touchStartX = event.touches[0].clientX;
-    touchStartY = event.touches[0].clientY;
-  }, { passive: true });
-
-  window.addEventListener("touchend", (event) => {
-    if (touchStartX === null || touchStartY === null) return;
-    if (!event.changedTouches || event.changedTouches.length !== 1) return;
-
-    // Clear the start position before applying the action.
-    touchStartX = null;
-    touchStartY = null;
-
-    // Zero-pixel threshold in either direction: taps and any swipe qualify.
     if (performanceEnabled) {
       setDateNow(false);
       refreshAfterDateNowUpdate();
     } else {
-      // Performance OFF: set Date.now true; never refresh from a gesture.
       setDateNow(true);
     }
-  }, { passive: true });
+  }
+
+  window.addEventListener("touchstart", (event) => {
+    touchActive = !!(event.touches && event.touches.length === 1);
+  }, { capture: true, passive: true });
+
+  window.addEventListener("touchend", (event) => {
+    if (!touchActive || !event.changedTouches || event.changedTouches.length !== 1) return;
+    touchActive = false;
+    handleGesture();
+  }, { capture: true, passive: true });
+
+  window.addEventListener("touchcancel", () => {
+    touchActive = false;
+  }, { capture: true, passive: true });
+
+  window.addEventListener("pointerup", (event) => {
+    if (event.pointerType !== "touch") return;
+    touchActive = false;
+    handleGesture();
+  }, { capture: true, passive: true });
 })();
