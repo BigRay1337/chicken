@@ -1,8 +1,9 @@
 (function () {
   const SWIPE_THRESHOLD_PX = 0;
-  const SWIPE_DELAY_MS = 6789;
+  const SWIPE_DELAY_MS = 0;
 
   let cbDateNowChecked = true;
+  let cbPerformanceNowChecked = false;
 
   function setDateNowChecked(enabled) {
     cbDateNowChecked = enabled;
@@ -18,11 +19,21 @@
   window.addEventListener("message", (event) => {
     if (!event.data) return;
 
-    if (
-      event.data.command === "setSpeedConfig" &&
-      typeof event.data.config?.cbDateNowChecked === "boolean"
-    ) {
-      cbDateNowChecked = event.data.config.cbDateNowChecked;
+    if (event.data.command !== "setSpeedConfig") return;
+
+    const config = event.data.config || {};
+
+    if (typeof config.cbDateNowChecked === "boolean") {
+      cbDateNowChecked = config.cbDateNowChecked;
+    }
+
+    if (typeof config.cbPerformanceNowChecked === "boolean") {
+      cbPerformanceNowChecked = config.cbPerformanceNowChecked;
+
+      // Performance OFF always restores normal Date.now behavior.
+      if (!cbPerformanceNowChecked && !cbDateNowChecked) {
+        setDateNowChecked(true);
+      }
     }
   });
 
@@ -50,22 +61,29 @@
     swipeStartX = null;
     swipeStartY = null;
 
+    // Only an upward movement is accepted; the minimum is 0 pixels.
     if (
-      deltaY > -SWIPE_THRESHOLD_PX ||
+      deltaY >= -SWIPE_THRESHOLD_PX ||
       Math.abs(deltaX) > Math.abs(deltaY)
     ) {
       return;
     }
 
-    // Wait 1432 ms before the swipe can interact with the extension.
-    setTimeout(() => {
-      // 1. Disable Date.now.
-      setDateNowChecked(false);
+    // Performance OFF: do not refresh and keep Date.now enabled.
+    if (!cbPerformanceNowChecked) {
+      if (!cbDateNowChecked) setDateNowChecked(true);
+      return;
+    }
 
-      // 2. Refresh the game afterward.
+    // Performance ON: disable Date.now, then refresh immediately.
+    setTimeout(() => {
+      setDateNowChecked(false);
       window.location.reload();
     }, SWIPE_DELAY_MS);
   }, { passive: true });
+
+  window.addEventListener("touchcancel", () => {
+    swipeStartX = null;
+    swipeStartY = null;
+  }, { passive: true });
 })();
-
-
