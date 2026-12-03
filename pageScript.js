@@ -60,13 +60,27 @@ function pageScript() {
   window.addEventListener("message", (e) => {
     if (!e.data || e.data.command !== "setSpeedConfig") return;
 
+    const incomingConfig = e.data.config || {};
     speedConfig = {
-      speed: Number(e.data.config?.speed) || 0,
-      cbSetIntervalChecked: !!e.data.config?.cbSetIntervalChecked,
-      cbSetTimeoutChecked: !!e.data.config?.cbSetTimeoutChecked,
-      cbPerformanceNowChecked: !!e.data.config?.cbPerformanceNowChecked,
-      cbDateNowChecked: e.data.config?.cbDateNowChecked !== false,
-      cbRequestAnimationFrameChecked: !!e.data.config?.cbRequestAnimationFrameChecked,
+      ...speedConfig,
+      ...(typeof incomingConfig.speed === "number"
+        ? { speed: incomingConfig.speed }
+        : {}),
+      ...(typeof incomingConfig.cbSetIntervalChecked === "boolean"
+        ? { cbSetIntervalChecked: incomingConfig.cbSetIntervalChecked }
+        : {}),
+      ...(typeof incomingConfig.cbSetTimeoutChecked === "boolean"
+        ? { cbSetTimeoutChecked: incomingConfig.cbSetTimeoutChecked }
+        : {}),
+      ...(typeof incomingConfig.cbPerformanceNowChecked === "boolean"
+        ? { cbPerformanceNowChecked: incomingConfig.cbPerformanceNowChecked }
+        : {}),
+      ...(typeof incomingConfig.cbDateNowChecked === "boolean"
+        ? { cbDateNowChecked: incomingConfig.cbDateNowChecked }
+        : {}),
+      ...(typeof incomingConfig.cbRequestAnimationFrameChecked === "boolean"
+        ? { cbRequestAnimationFrameChecked: incomingConfig.cbRequestAnimationFrameChecked }
+        : {}),
     };
 
     if (previousDateNowChecked === null) {
