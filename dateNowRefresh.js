@@ -36,10 +36,15 @@
     if (typeof config.cbPerformanceNowChecked !== "boolean") return;
 
     const enabled = config.cbPerformanceNowChecked;
-    const changed = !performanceToggleKnown || enabled !== performanceEnabled;
+    const wasKnown = performanceToggleKnown;
+    const changed = wasKnown && enabled !== performanceEnabled;
     performanceToggleKnown = true;
     performanceEnabled = enabled;
 
+    if (!wasKnown) {
+      setDateNow(!enabled);
+      return;
+    }
     if (!changed) return;
 
     if (enabled) {
