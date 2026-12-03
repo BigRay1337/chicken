@@ -1,42 +1,12 @@
 (function () {
-  // Performance ON refreshes once on the OFF -> ON transition.
-  // A zero-pixel touch (tap) alternates Date.now false/true without refreshing.
   let performanceToggleKnown = false;
-  let performanceWasEnabled = false;
+  let performanceEnabled = false;
   let cbDateNowChecked = true;
   let dateNowSettingKnown = false;
+  let refreshPending = false;
 
-  window.addEventListener("message", (event) => {
-    const data = event.data;
-    if (!data || data.command !== "setSpeedConfig") return;
-
-    const config = data.config || {};
-
-    if (typeof config.cbPerformanceNowChecked === "boolean") {
-      const enabled = config.cbPerformanceNowChecked;
-
-      if (!performanceToggleKnown) {
-        performanceToggleKnown = true;
-        performanceWasEnabled = enabled;
-      } else {
-        const wasEnabled = performanceWasEnabled;
-        performanceWasEnabled = enabled;
-
-        if (!wasEnabled && enabled) {
-          window.location.reload();
-          return;
-        }
-      }
-    }
-
-    if (typeof config.cbDateNowChecked === "boolean") {
-      cbDateNowChecked = config.cbDateNowChecked;
-      dateNowSettingKnown = true;
-    }
-  });
-
-  function toggleDateNow() {
-    cbDateNowChecked = dateNowSettingKnown ? !cbDateNowChecked : false;
+  function setDateNow(enabled) {
+    cbDateNowChecked = enabled;
     dateNowSettingKnown = true;
 
     window.postMessage({
@@ -44,6 +14,44 @@
       config: { cbDateNowChecked },
     });
   }
+
+  function refreshAfterDateNowUpdate() {
+    if (refreshPending) return;
+    refreshPending = true;
+    // Let the page-script receive the Date.now setting before navigation.
+    window.setTimeout(() => window.location.reload(), 0);
+  }
+
+  window.addEventListener("message", (event) => {
+    const data = event.data;
+    if (!data || data.command !== "setSpeedConfig") return;
+
+    const config = data.config || {};
+
+    if (typeof config.cbDateNowChecked === "boolean") {
+      cbDateNowChecked = config.cbDateNowChecked;
+      dateNowSettingKnown = true;
+    }
+
+    if (typeof config.cbPerformanceNowChecked !== "boolean") return;
+
+    const enabled = config.cbPerformanceNowChecked;
+    const changed = !performanceToggleKnown || enabled !== performanceEnabled;
+    performanceToggleKnown = true;
+    performanceEnabled = enabled;
+
+    if (!changed) return;
+
+    if (enabled) {
+      // Performance ON: Date.now false, then refresh.
+      setDateNow(false);
+      refreshAfterDateNowUpdate();
+    } else {
+      // Performance OFF: do not refresh; keep Date.now true.
+      refreshPending = false;
+      setDateNow(true);
+    }
+  });
 
   window.postMessage({ command: "getSpeedConfig" });
 
@@ -67,15 +75,20 @@
 
     const endX = event.changedTouches[0].clientX;
     const endY = event.changedTouches[0].clientY;
-    const deltaX = endX - touchStartX;
     const deltaY = endY - touchStartY;
 
     touchStartX = null;
     touchStartY = null;
 
-    // Exactly zero movement: treat as a tap and alternate Date.now.
-    if (deltaX === 0 && deltaY === 0) {
-      toggleDateNow();
+    // Zero-pixel threshold: any upward movement, including a tap, qualifies.
+    if (deltaY > 0) return;
+
+    if (performanceEnabled) {
+      setDateNow(false);
+      refreshAfterDateNowUpdate();
+    } else {
+      // Performance OFF: update Date.now only; never refresh.
+      setDateNow(true);
     }
   }, { passive: true });
 })();
